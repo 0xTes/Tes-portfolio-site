@@ -1,5 +1,6 @@
 import About from "../components/About";
 import AboutAudience from "../components/AboutAudience";
+import SelectedWork from "../components/SelectedWork";
 import Services from "../components/Services";
 import AboutPartnership from "../components/AboutPartnership";
 import AboutCTA from "../components/AboutCTA";
@@ -18,6 +19,7 @@ export default function AboutPage() {
       <PageShell>
         <About />
         <AboutAudience />
+        <SelectedWork />
         <Services />
         <AboutPartnership />
         <AboutCTA />

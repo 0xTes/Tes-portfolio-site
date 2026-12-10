@@ -34,6 +34,7 @@ export default function BlogArticle() {
 
   useEffect(() => {
     let active = true;
+    setResult({ status: "loading", article: null });
 
     getBlogArticleBySlug(slug)
       .then((articleResult) => {

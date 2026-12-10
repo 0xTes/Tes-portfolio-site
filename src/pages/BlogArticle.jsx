@@ -30,11 +30,10 @@ const statusCopy = {
 
 export default function BlogArticle() {
   const { slug = "" } = useParams();
-  const [result, setResult] = useState({ status: "loading", article: null });
+  const [result, setResult] = useState({ slug: null, status: "loading", article: null });
 
   useEffect(() => {
     let active = true;
-    setResult({ status: "loading", article: null });
 
     getBlogArticleBySlug(slug)
       .then((articleResult) => {
@@ -45,6 +44,7 @@ export default function BlogArticle() {
 
           if (legacyArticle) {
             setResult({
+              slug,
               status: BLOG_CONTENT_STATUS.READY,
               article: legacyArticle,
               source: "legacy",
@@ -53,11 +53,11 @@ export default function BlogArticle() {
           }
         }
 
-        setResult(articleResult);
+        setResult({ ...articleResult, slug });
       })
       .catch(() => {
         if (active) {
-          setResult({ status: BLOG_CONTENT_STATUS.UNAVAILABLE, article: null });
+          setResult({ slug, status: BLOG_CONTENT_STATUS.UNAVAILABLE, article: null });
         }
       });
 
@@ -66,9 +66,13 @@ export default function BlogArticle() {
     };
   }, [slug]);
 
-  if (result.status === BLOG_CONTENT_STATUS.READY && result.article) {
-    const article = result.article;
-    const isLegacyArticle = result.source === "legacy";
+  const currentResult = result.slug === slug
+    ? result
+    : { status: "loading", article: null };
+
+  if (currentResult.status === BLOG_CONTENT_STATUS.READY && currentResult.article) {
+    const article = currentResult.article;
+    const isLegacyArticle = currentResult.source === "legacy";
     const title = isLegacyArticle ? article.title : article.identity.title;
     const description = isLegacyArticle ? article.description : article.identity.description;
     const articleSlug = isLegacyArticle ? article.slug : article.identity.slug;
@@ -82,7 +86,7 @@ export default function BlogArticle() {
           type="article"
         />
         <PageShell>
-          {result.source === "legacy" ? (
+          {currentResult.source === "legacy" ? (
             <ArticleTemplate article={article} />
           ) : (
             <CanonicalArticleTemplate article={article} />
@@ -93,7 +97,7 @@ export default function BlogArticle() {
     );
   }
 
-  const copy = statusCopy[result.status] || {
+  const copy = statusCopy[currentResult.status] || {
     title: "Loading article",
     description: "Finding the latest Teslim Digital insight.",
   };
@@ -110,7 +114,7 @@ export default function BlogArticle() {
           className="section py-20 md:py-28"
           aria-labelledby="article-status-heading"
           aria-live="polite"
-          aria-busy={result.status === "loading"}
+          aria-busy={currentResult.status === "loading"}
         >
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">
             Insights

@@ -105,9 +105,7 @@ export function createBlogContentAccess({
   });
 }
 
-const provider = createSubstackRssProvider({
-  feedUrl: import.meta.env.VITE_SUBSTACK_RSS_URL || "",
-});
+const provider = createSubstackRssProvider();
 const mapper = createSubstackRssMapper();
 const blogContentAccess = createBlogContentAccess({ provider, mapper });
 
@@ -129,7 +127,19 @@ export function getBlogArticles() {
  */
 export function getBlogArticleBySlug(slug) {
   if (!articleRequests.has(slug)) {
-    articleRequests.set(slug, blogContentAccess.getArticleBySlug(slug));
+    articleRequests.set(
+      slug,
+      getBlogArticles().then((result) => {
+        if (result.status !== BLOG_CONTENT_STATUS.READY) {
+          return createArticleResult(result.status);
+        }
+
+        const article = result.articles.find((candidate) => candidate.identity.slug === slug);
+        return article
+          ? createArticleResult(BLOG_CONTENT_STATUS.READY, article)
+          : createArticleResult(BLOG_CONTENT_STATUS.NOT_FOUND);
+      }),
+    );
   }
 
   return articleRequests.get(slug);

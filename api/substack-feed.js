@@ -1,3 +1,5 @@
+import process from "node:process";
+
 const DEFAULT_SUBSTACK_FEED_URL = "https://teslimdigital.substack.com/feed";
 const ALLOWED_FEED_HOST = "teslimdigital.substack.com";
 

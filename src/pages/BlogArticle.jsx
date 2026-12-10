@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import ArticleTemplate from "../components/ArticleTemplate";
 import CanonicalArticleTemplate from "../components/CanonicalArticleTemplate";
 import Newsletter from "../components/Newsletter";
 import PageShell from "../components/PageShell";
 import Seo from "../components/Seo";
+import { articles } from "../content/articles";
 import { BLOG_CONTENT_STATUS, getBlogArticleBySlug } from "../lib/blog-content";
 
 const statusCopy = {
@@ -35,7 +37,22 @@ export default function BlogArticle() {
 
     getBlogArticleBySlug(slug)
       .then((articleResult) => {
-        if (active) setResult(articleResult);
+        if (!active) return;
+
+        if (articleResult.status === BLOG_CONTENT_STATUS.NOT_FOUND) {
+          const legacyArticle = articles.find((candidate) => candidate.slug === slug);
+
+          if (legacyArticle) {
+            setResult({
+              status: BLOG_CONTENT_STATUS.READY,
+              article: legacyArticle,
+              source: "legacy",
+            });
+            return;
+          }
+        }
+
+        setResult(articleResult);
       })
       .catch(() => {
         if (active) {
@@ -60,7 +77,11 @@ export default function BlogArticle() {
           type="article"
         />
         <PageShell>
-          <CanonicalArticleTemplate article={article} />
+          {result.source === "legacy" ? (
+            <ArticleTemplate article={article} />
+          ) : (
+            <CanonicalArticleTemplate article={article} />
+          )}
           <Newsletter />
         </PageShell>
       </>

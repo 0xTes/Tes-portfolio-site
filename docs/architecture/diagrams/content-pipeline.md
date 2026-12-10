@@ -2,46 +2,36 @@
 
 ## Purpose
 
-Shows how published content is processed before rendering.
+Shows how Substack articles reach the native listing and article routes.
 
 ---
 
 ```text
-Substack
+Substack RSS
     │
     ▼
- RSS Feed
+Vercel /api/substack-feed
+(server fetch + shared cache)
     │
     ▼
- Fetch
+Browser fetches same-origin endpoint
     │
     ▼
- Parse
+Parse → Map → Validate
     │
     ▼
-Transform
-    │
-    ▼
-Validate
-    │
-    ▼
-Internal Content Model
-    │
-    ▼
-Render
-    │
-    ▼
-Generate SEO
-    │
-    ▼
-Website
+Shared canonical article collection
+    ├──────────────┐
+    ▼              ▼
+/blog listing   /blog/:slug
 ```
 
 ---
 
 ## Key Points
 
-- Pipeline is linear and deterministic.
-- Transformation creates a provider-independent content model.
-- Validation prevents incomplete content from rendering.
-- SEO generation is part of the publishing pipeline.
+- Browser code never requests Substack directly.
+- The endpoint caches the upstream RSS response for five minutes and may serve stale content while refreshing.
+- Listing and detail pages share the same in-memory, mapped, validated collection.
+- Unavailable or invalid feeds produce a controlled status state; invalid articles are not rendered.
+- The endpoint defaults to the Teslim Digital Substack feed. `SUBSTACK_RSS_URL` is an optional server-only override.

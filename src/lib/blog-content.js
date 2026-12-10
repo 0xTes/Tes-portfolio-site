@@ -10,6 +10,8 @@ export const BLOG_CONTENT_STATUS = Object.freeze({
   NOT_FOUND: "not-found",
 });
 
+const RETRY_DELAY_MS = 1000;
+
 function createResult(status, articles = []) {
   return Object.freeze({ status, articles: Object.freeze(articles) });
 }
@@ -24,6 +26,10 @@ function sortByPublicationDate(articles) {
       Date.parse(second.publication.publishedAt) -
       Date.parse(first.publication.publishedAt),
   );
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 /**
@@ -105,21 +111,46 @@ export function createBlogContentAccess({
   });
 }
 
-const provider = createSubstackRssProvider({
-  feedUrl: import.meta.env.VITE_SUBSTACK_RSS_URL || "",
-});
+const provider = createSubstackRssProvider();
 const mapper = createSubstackRssMapper();
 const blogContentAccess = createBlogContentAccess({ provider, mapper });
 
 let articlesRequest;
 const articleRequests = new Map();
 
+async function fetchArticlesWithRetry() {
+  const firstResult = await blogContentAccess.getArticles();
+
+  if (firstResult.status !== BLOG_CONTENT_STATUS.UNAVAILABLE) {
+    return firstResult;
+  }
+
+  await wait(RETRY_DELAY_MS);
+  return blogContentAccess.getArticles();
+}
+
 /**
  * Gets the current blog listing data. The in-flight/result promise is shared
  * so development Strict Mode and route revisits do not refetch the RSS feed.
+ * A transient failure is retried once after a short delay.
  */
 export function getBlogArticles() {
-  articlesRequest ||= blogContentAccess.getArticles();
+  if (!articlesRequest) {
+    articlesRequest = fetchArticlesWithRetry().then(
+      (result) => {
+        if (result.status === BLOG_CONTENT_STATUS.UNAVAILABLE) {
+          articlesRequest = undefined;
+        }
+
+        return result;
+      },
+      (error) => {
+        articlesRequest = undefined;
+        throw error;
+      },
+    );
+  }
+
   return articlesRequest;
 }
 
@@ -129,7 +160,32 @@ export function getBlogArticles() {
  */
 export function getBlogArticleBySlug(slug) {
   if (!articleRequests.has(slug)) {
-    articleRequests.set(slug, blogContentAccess.getArticleBySlug(slug));
+    const request = getBlogArticles().then((result) => {
+      if (result.status !== BLOG_CONTENT_STATUS.READY) {
+        return createArticleResult(result.status);
+      }
+
+      const article = result.articles.find((candidate) => candidate.identity.slug === slug);
+      return article
+        ? createArticleResult(BLOG_CONTENT_STATUS.READY, article)
+        : createArticleResult(BLOG_CONTENT_STATUS.NOT_FOUND);
+    });
+
+    const trackedRequest = request.then(
+      (result) => {
+        if (result.status === BLOG_CONTENT_STATUS.UNAVAILABLE) {
+          articleRequests.delete(slug);
+        }
+
+        return result;
+      },
+      (error) => {
+        articleRequests.delete(slug);
+        throw error;
+      },
+    );
+
+    articleRequests.set(slug, trackedRequest);
   }
 
   return articleRequests.get(slug);

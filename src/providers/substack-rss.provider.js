@@ -108,17 +108,10 @@ export function parseSubstackRss(xml) {
  * @param {{ feedUrl?: string, fetcher?: typeof fetch }} options
  * @returns {import("../domain/content/provider.interface.js").ContentProvider}
  */
-export function createSubstackRssProvider({ feedUrl = "", fetcher = fetch } = {}) {
+export function createSubstackRssProvider({ feedUrl = "/api/substack-feed", fetcher = fetch } = {}) {
   const normalizedFeedUrl = feedUrl.trim();
 
   async function fetchArticles() {
-    if (!normalizedFeedUrl) {
-      throw new SubstackProviderError(
-        "configuration",
-        "The Substack RSS feed URL is not configured.",
-      );
-    }
-
     let response;
 
     try {

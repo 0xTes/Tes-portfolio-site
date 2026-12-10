@@ -101,9 +101,9 @@ The site now supports the content-to-consultation funnel without adding a new fr
 
 * `/` remains the focused consultancy homepage.
 * `/about` presents the existing About and Services sections together.
-* `/blog` renders the current authority-building article, and `/blog/:slug` is ready for future articles.
+* `/blog` lists published Substack articles from the cached same-origin `/api/substack-feed` endpoint.
+* `/blog/:slug` resolves from the same mapped and validated feed collection, so new RSS entries receive native article pages. The existing static article remains available as a legacy route.
 * `/work` renders data-driven project cards in a dedicated portfolio view.
-* `src/content/articles.js` contains article metadata, long-form blocks, optional Substack/TikTok embed configuration, a checklist, and CTA copy.
 * `src/content/caseStudies.js` contains project, challenge, solution, before/after, result, and optional metric data. Only substantiated metrics should be added.
 * `VITE_NEWSLETTER_FORM_ACTION` can be set to a hosted newsletter or Substack form endpoint when subscriptions are ready to go live.
 

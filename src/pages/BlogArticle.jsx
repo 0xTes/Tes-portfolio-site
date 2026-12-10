@@ -40,7 +40,7 @@ export default function BlogArticle() {
       .then((articleResult) => {
         if (!active) return;
 
-        if (articleResult.status === BLOG_CONTENT_STATUS.NOT_FOUND) {
+        if (articleResult.status !== BLOG_CONTENT_STATUS.READY) {
           const legacyArticle = articles.find((candidate) => candidate.slug === slug);
 
           if (legacyArticle) {
@@ -68,13 +68,17 @@ export default function BlogArticle() {
 
   if (result.status === BLOG_CONTENT_STATUS.READY && result.article) {
     const article = result.article;
+    const isLegacyArticle = result.source === "legacy";
+    const title = isLegacyArticle ? article.title : article.identity.title;
+    const description = isLegacyArticle ? article.description : article.identity.description;
+    const articleSlug = isLegacyArticle ? article.slug : article.identity.slug;
 
     return (
       <>
         <Seo
-          title={`${article.identity.title} | Teslim Digital`}
-          description={article.identity.description}
-          path={`/blog/${article.identity.slug}`}
+          title={`${title} | Teslim Digital`}
+          description={description}
+          path={`/blog/${articleSlug}`}
           type="article"
         />
         <PageShell>

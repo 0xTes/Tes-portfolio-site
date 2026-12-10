@@ -12,7 +12,12 @@ function getFeedUrl() {
   return url.toString();
 }
 
-export default async function handler(_request, response) {
+export default async function handler(request, response) {
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    return response.status(405).json({ error: "Method not allowed." });
+  }
+
   let feedUrl;
 
   try {
